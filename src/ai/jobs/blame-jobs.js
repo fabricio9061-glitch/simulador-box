@@ -1,6 +1,6 @@
 // Lo que hace la familia del que hizo algo grave (cuándo y por qué: world/blame.js).
 // · TurnIn: va a contárselo a quien manda. Si no manda nadie, a la persona que más respeta.
-// · CoverFor: va a buscarlo, lo lleva aparte y le dice que se meta en la casa. · LieLow: el otro entra a su casa y se queda ahí hasta que pase lo peor.
+// · CoverFor: va a buscarlo, lo lleva aparte y le dice que se meta en la casa. · HideHome: el otro entra a su casa y se queda ahí hasta que pase lo peor.
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { floatText } from '../../core/fx.js';
 import { beside, headHome, homeOf, walkHome } from '../bedtime.js?v=909';
@@ -46,21 +46,22 @@ export const BLAME_JOBS = {
     label: 'Busca a uno de los suyos',
     start(ctx, e, job) { const { w } = ctx, D = w.get(e, 'Brain').blame?.do; job.t = job.k = 0; job.about = D?.who; job.ok = !!D && alive(w, D.who); if (job.ok) job.label = `Busca a ${relOf(w, e, job.about)} para esconder${w.get(job.about, 'Sex')?.sex === 'F' ? 'la' : 'lo'}`; },
     step(ctx, e, job) {
-      const { w, tick } = ctx, x = job.about; if (!job.ok) return 'FAIL'; const r = say(ctx, e, x, job, true); if (r === null) return 'FAIL'; if (!r) { if (job.k === 1) { const p = at(w, e); floatText(p.x, p.y - 1.2, '¡Adentro, rápido!', '#ffd0a0', 'people'); } return 'RUNNING'; }
-      const K = (w.get(x, 'Brain').flesh ??= {}), did = K.kills || K.tried || K.n; K.hid = tick; w.get(e, 'Brain').blame.do = undefined;
+      const { w, tick } = ctx, x = job.about; if (!job.ok || ctx.village?.trek?.members.includes(x)) return 'FAIL'; const xb = w.get(x, 'Brain'), inn = alive(w, x) && xb.inside && beside(w, x, homeOf(w, x));   // ya está en la casa: con llegar a la puerta alcanza
+      const r = !inn ? say(ctx, e, x, job, true) : ++job.t > 1200 ? null : gap(w, e, x) < 3.5 || reach(ctx, e, x, job, true); if (r === null) return 'FAIL'; if (!r) { if (job.k === 1) { const p = at(w, e); floatText(p.x, p.y - 1.2, '¡Adentro, rápido!', '#ffd0a0', 'people'); } return 'RUNNING'; }
+      const K = (w.get(x, 'Brain').flesh ??= {}), did = K.kills || K.tried || K.n; K.hid = tick; w.get(e, 'Brain').blame.do = undefined; if (inn) w.get(e, 'Mover').path.length = 0;
       if (!did && mindOf(w, x).bold > 0.68) { const p = at(w, x); floatText(p.x, p.y - 1.2, '¡Yo no hice nada!', '#ffd0a0', 'people'); return 'DONE'; }   // el inocente con carácter no se esconde
       K.low = { until: tick + Math.round(TPD * 0.7), by: nameOf(w, e) }; w.get(x, 'Brain').nextThink = tick; tally(ctx.grid, 'loEsconde'); return 'DONE';
     },
     end(ctx, e, job) { job.act = null; w0(ctx, e); done(ctx, e, 300); },
   },
-  LieLow: {
+  HideHome: {
     label: 'Va a esconderse a su casa',
     start(ctx, e, job) { job.ok = headHome(ctx, e, 1); job.hut = homeOf(ctx.w, e); if (!job.ok) ctx.w.get(e, 'Brain').flesh.low = undefined; },
     step(ctx, e, job) {
       const { w, tick } = ctx, b = w.get(e, 'Brain'), L = b.flesh?.low, n = w.get(e, 'Needs'); if (!job.ok || !L) return 'FAIL';
       if (!job.in) { const r = walkHome(ctx, e, job); if (r === 'go') return 'RUNNING'; if (r !== 'in') { b.flesh.low = undefined; return 'FAIL'; } job.in = 1; b.inside = true; job.label = `Escondid${w.get(e, 'Sex')?.sex === 'F' ? 'a' : 'o'} en su casa`; return 'RUNNING'; }
       if (!beside(w, e, job.hut)) { b.inside = false; b.flesh.low = undefined; return 'FAIL'; }
-      return tick > L.until || n.hunger < 0.2 || (n.thirst ?? 1) < 0.2 || n.sleep < 0.1 ? (b.flesh.low = undefined, 'DONE') : 'RUNNING';
+      return tick > L.until || n.hunger < 0.2 || (n.thirst ?? 1) < 0.2 ? (b.flesh.low = undefined, 'DONE') : n.sleep < 0.1 ? 'DONE' : 'RUNNING';
     },
     end(ctx, e) { ctx.w.get(e, 'Brain').inside = false; },
   },

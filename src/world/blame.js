@@ -11,7 +11,7 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { mindOf } from '../ai/mind.js';
-import { homeOf } from '../ai/bedtime.js?v=909';
+import { atHome, homeOf } from '../ai/bedtime.js?v=909';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
 import { allVillages } from './kingdoms.js';
@@ -48,10 +48,11 @@ function family(w, grid, root, v, e, N, tick) {
     N.guilt = 1; const m = mindOf(w, e), M = w.get(e, 'Mood'); if (M) M.stress = Math.min(0.95, M.stress + 0.1 + 0.15 * m.social); feel(w, e, 'tristeza', `${one(T.wrong.name)} pagó por lo que hizo ${rel}`, tick, TPD / 2);
     if (0.55 * m.social + 0.25 * m.bold + 0.2 * Math.max(0, opinion(w, e, T.wrong.who)) - 0.35 * opinion(w, e, x) + 0.3 * (hash(e, N.at, 6504) - 0.5) > 0.35) { N.way = 'turn'; tally(grid, 'familiaNoAguanta'); }
   }
-  if (T.judged?.includes?.(x)) return; const hot = believers(w, v, N).filter(o => !kin(w, o, x)).length;
+  if (T.judged?.includes?.(x)) return; if (v.trek?.members?.includes(x) || v.banish?.some(q => q.who === x)) { if (b.blame?.do?.id === N.id) b.blame.do = undefined; return; }   // ya se está yendo
+  const hot = believers(w, v, N).filter(o => !kin(w, o, x)).length;
   if (N.way === 'turn') { if (T.turned !== x) (b.blame ??= {}).do = { k: 'TurnIn', who: x, id: N.id }; else if (b.blame?.do?.id === N.id) b.blame.do = undefined; return; }
   if (hot < 2 || v.sentence?.who === x) return;                            // todavía nadie lo señala: callarse alcanza
-  if (N.way === 'hide') { const K = flesh(w, x); if (!K.hid && homeOf(w, x) != null && !w.get(x, 'Brain').inside) (b.blame ??= {}).do = { k: 'CoverFor', who: x, id: N.id }; else if (b.blame?.do?.id === N.id) b.blame.do = undefined; return; }
+  if (N.way === 'hide') { const K = flesh(w, x); if (!K.hid && homeOf(w, x) != null) (b.blame ??= {}).do = { k: 'CoverFor', who: x, id: N.id }; else if (b.blame?.do?.id === N.id) b.blame.do = undefined; return; }
   if (N.way === 'go' && !T.fled?.includes(x) && !v.trek && !v.banish?.length && !v.evac && !v.raid && opinion(w, x, e) > -0.1) { (b.blame ??= {}).go = x; runAway(w, grid, root, v, x, [e], T, tick); }
 }
 // Se va antes de que el pueblo decida. Con quién: los de la familia que no lo quieren dejar (banish, en settlers.js, los suma por `Brain.blame.go`).
@@ -62,7 +63,7 @@ function runAway(w, grid, root, v, x, with_, T, tick) {
 }
 // El que lo hizo, cuando ya varios lo señalan: los hay que se van solos.
 function culprit(w, grid, root, v, x, N, tick) {
-  const T = v.talk?.find(t => t.id === N.id); if (!T || N.ran || !(N.d.kill || N.d.tried) || T.judged?.includes?.(x) || T.fled?.includes(x) || v.sentence?.who === x || v.trek || v.banish?.length || believers(w, v, N).length < 2) return;
+  const T = v.talk?.find(t => t.id === N.id); if (!T || N.ran || !(N.d.kill || N.d.tried) || T.judged?.includes?.(x) || T.fled?.includes(x) || v.sentence?.who === x || v.trek || v.banish?.length || flesh(w, x).low || believers(w, v, N).length < 2) return;
   N.ran = 1; const m = mindOf(w, x); if (0.35 * m.active + 0.3 * m.nervous + 0.3 * hash(x, N.at, 6505) > 0.62) runAway(w, grid, root, v, x, [], T, tick);
 }
 // ---- cada paso ---- (main.js)
@@ -79,14 +80,14 @@ export function blameSystem(w, grid, root, tick) {
 // ---- las ganas ---- (ai/utility.js)
 export function blameScores(ctx, e, o) {
   const { w, grid, tick } = ctx, b = w.get(e, 'Brain'), cur = b.job?.type, n = w.get(e, 'Needs'); if (grid.arena || b.mad?.z || b.captive || o.Flee > 0 || o.FleeFire > 0 || o.Defend > 0 || o.TakeCover > 0) return;
-  const L = b.flesh?.low; if (L) { if (tick > L.until || n.hunger < 0.2 || (n.thirst ?? 1) < 0.2 || homeOf(w, e) == null) b.flesh.low = undefined; else { o.LieLow = 2.2; return; } }
+  const L = b.flesh?.low; if (L) { if (tick > L.until || n.hunger < 0.2 || (n.thirst ?? 1) < 0.2 || homeOf(w, e) == null) b.flesh.low = undefined; else { if (!(cur === 'Rest' || b.asleep || n.sleep < 0.12)) o.HideHome = 2.2; return; } }   // con sueño duerme ahí adentro, y sigue escondido
   const D = b.blame?.do; if (!D || b.asleep || b.inside || lifeStage(w, e) === 'young') return; if (!alive(w, D.who)) { b.blame.do = undefined; return; }
   if (cur === D.k || n.hunger > 0.2 && (n.thirst ?? 1) > 0.2 && tick >= (b.blame.next ?? 0)) o[D.k] = 1.9;
 }
 
 // ---- en el juicio ---- (cannibal.js)
 // Está escondido y hay uno de los suyos que lo cubre: devuelve quién, o null.
-export const covered = (w, x, id) => { const b = w.get(x, 'Brain'); if (!b?.flesh?.low || !b.inside) return null; for (const o of w.query('Person', 'Brain')) if (o !== x && kin(w, o, x) && newsOf(w, o).some(N => N.id === id && N.way === 'hide')) return o; return null; };
+export const covered = (w, x, id) => { const b = w.get(x, 'Brain'); if (!b?.flesh?.low || !b.inside && !atHome(w, x)) return null; for (const o of w.query('Person', 'Brain')) if (o !== x && kin(w, o, x) && newsOf(w, o).some(N => N.id === id && N.way === 'hide')) return o; return null; };
 export const alibis = (w, x, L, id) => L.filter(o => kin(w, o, x) && newsOf(w, o).some(N => N.id === id && N.d.who === x && N.way && N.way !== 'turn'));
 // Pagó uno que no fue.
 export function framed(w, grid, v, T, x, out, tick) {
@@ -105,7 +106,7 @@ export function truth(w, grid, v, T, L, tick) {
 const mine = (w, e) => newsOf(w, e).filter(N => N.k === 'flesh' && N.way && w.has(N.d.who, 'Person') && N.d.who !== e).at(-1);
 export function blameThought(w, e, tick) {
   const b = w.get(e, 'Brain'), j = b.job, K = b.flesh, slot = (d, k) => hash(e, Math.floor(tick / 400), k) < d;
-  if (j?.type === 'LieLow') return K?.kills || K?.tried || K?.n ? 'Acá adentro no me busca nadie. Todavía.' : 'Yo no hice nada. ¿Por qué me tengo que esconder?';
+  if (j?.type === 'HideHome') return K?.kills || K?.tried || K?.n ? 'Acá adentro no me busca nadie. Todavía.' : 'Yo no hice nada. ¿Por qué me tengo que esconder?';
   if (j?.type === 'TurnIn') return `No me lo puedo callar. Aunque sea ${relOf(w, e, j.about).replace('su', 'mi')}.`; if (j?.type === 'CoverFor') return `Es ${relOf(w, e, j.about).replace('su', 'mi')}. ¿Qué voy a hacer, entregar${F(w, j.about) ? 'la' : 'lo'}?`;
   if (K?.framed && tick - K.framed.at < 10 * TPD && slot(0.35, 6511)) return K.framed.clear ? 'Ahora me piden perdón.' : 'Yo no fui. Lo dije mil veces, y nadie me creyó.';
   const N = mine(w, e); if (N && tick - N.got < 6 * TPD && slot(0.2, 6512)) { const r = relOf(w, e, N.d.who).replace('su', 'mi'); return N.way === 'turn' ? `Lo conté. Era lo que tenía que hacer. ¿No?` : N.guilt ? 'Pagó otro, y yo sabía la verdad.' : `Yo sé lo que hizo ${r}. Y no se lo voy a decir a nadie.`; }
