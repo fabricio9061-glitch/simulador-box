@@ -271,6 +271,8 @@ import { ALL_TOWNS, renameTown, townName } from './world/town-names.js?v=930';
 import { keepMill, workshopSystem, spoilSystem } from './world/workshops.js?v=930';
 import { canPile, makePile, removePileAt } from './world/stockpile.js';
 import { leftKeys } from './world/neander-rites.js?v=930';
+import { leanLeft, leanSystem, leanName } from './world/lean-to.js?v=930';
+import { leanPic } from './render/lean-to.js?v=930';
 import { farewellSystem, tombText, titleOf, howText, relText } from './world/farewell.js';
 import { diseaseSystem, healerSystem, sickLabel, DISEASES } from './world/disease.js';
 import { stressSystem, stressText, BREAKS } from './world/stress.js';
@@ -1072,6 +1074,7 @@ function* worldStep() {
   offFire(world, grid, tick);                                    // ningún cuerpo ni criatura dormida encima de un fuego (world/off-fire.js)
   lifeStats(stats);                                              // nacimientos y muertes de las criaturas chicas, a las mismas estadísticas
   if (tick % 10 === 0 && playing && deedsTick(deedWorld())) lookFeats();   // lo que quien juega dejó encaminado con la mano (world/deeds.js)
+  leanSystem(world, grid, towns, tick, clock);                     // los refugios de ramas de los que no tienen casa (world/lean-to.js)
   farewellSystem(world, grid, towns, tick);                       // los muertos: quién se entera, qué siente y quién se ocupa (world/farewell.js)
   lineageSystem(stats, world, village, tick);                    // de quién es hijo cada uno, para el árbol genealógico (world/lineage.js)
   historySystem(stats, world, grid, village, tick);              // lo que pasó, con su fecha (world/history.js)
@@ -2371,6 +2374,13 @@ function showPanel() {
         tiles: [res('water', 'Secándose', (H.length - ready) / RACK_ROOM, '#f2c94c', H.length - ready, 'las piezas que todavía tienen agua. Tardan un día o un poco más.'), res('star', 'Listas', ready / RACK_ROOM, '#c88a48', ready, 'las que ya están secas y alguien va a descolgar.'), res('food', 'Salvadas', (st.made ?? 0) / 60, '#8fd45f', st.made ?? 0, 'cuántas piezas secaron acá desde que lo hicieron.')],
         secs: [groups.length ? sec('cuelga', 'Cuelga', few(kinds.map(k => [k, H.filter(p => p.k === k).length]).filter(g => g[1]).map(([k, n]) => `${n} de ${ITEM_NAMES[k]}`)), groups.map(([k, s, n]) => row(thingIcon(s === 2 ? DRY_OF[k] : k), `${n} de ${ITEM_NAMES[k]}`, how[s])).join(''), thingIcon('fish')) : null],
         body: `<p>El sol y el viento les sacan el agua, y secos no se echan a perder. Cuelgan lo que sobra: lo de comer hoy queda en el almacén. Si llueve no se seca, y si llueve mucho se pudre.</p>${st.why ? `<p>Lo pusieron acá: ${st.why}.</p>` : ''}` });
+    }
+    else if (st.kind === 'leanto') {
+      const L = st.who.filter(o => world.has(o, 'Person')), left = leanLeft(st, clock.tick), up = st.done < 1, big = L.filter(o => lifeStage(world, o) !== 'young').length, days = Math.max(1, Math.round(left * 4));
+      setPanel(el, { img: leanPic(st, clock.tick), title: leanName(st), sub: up ? 'A medio armar' : !L.length ? 'No duerme nadie' : `${L.length === 1 ? 'Duerme 1' : `Duermen ${L.length}`} · entran 2 y sus hijos chicos`, act: up ? null : left < 0.25 ? 'Le faltan hojas: está por venirse abajo' : null,
+        tiles: up ? [res('build', 'Hecho', st.done, '#c9a06a', null, 'cuánto falta para terminarlo.')] : [res('bed', 'Lugar', big / 2, '#b48c55', big, 'cuántos grandes duermen acá. Entran dos, con sus hijos chicos.', big === 1 ? 'Ocupado' : 'Ocupados'), res('home', 'Aguanta', left, '#8fd45f', days, 'más o menos cuántos días le quedan. Con lluvia dura menos, y se le ponen hojas nuevas.', days === 1 ? 'Día' : 'Días')],
+        secs: [sec('viven', 'Duermen acá', L.map(o => nameOf(world, o)).join(', ') || 'Nadie', L.length ? `<div class="gen">${L.map(o => kin(o)).join('')}</div>` : row('home', 'Ya no lo usa nadie')), insideSec(selected, L)],
+        body: `<p>${st.make === 'dwarf' ? 'Piedras encajadas y un techo de ramas con musgo.' : st.make === 'elf' ? 'Ramas vivas dobladas y trenzadas: cuando se vayan, siguen creciendo.' : st.make === 'orc' ? 'Varas clavadas y cueros encima, para levantarlo y seguir.' : st.make === 'alien' ? 'Tierra derretida con luz. Adentro queda tibio un rato.' : 'Una vara larga, ramas apoyadas y hojas encima.'} Es para no dormir en el piso hasta tener casa: abriga menos y dura unos días.</p>` });
     }
     else if (st.kind === 'shrine') {
       const v = villageById(village, st.village ?? 0), L = flock(world, v, st.fold), up = st.lv < 3 ? nextStep(world, v, selected, clock.tick) : null, G = st.gifts ?? [];

@@ -32,7 +32,7 @@ const juego = async donde => {
   }
   await toca('.dk[data-c=life]'); await p.waitForTimeout(400); await toca('.names'); await foto('con-nombres'); await toca('#drawer .tile:nth-child(3)'); await foto('en-la-mano'); await p.keyboard.press('Escape');
   await p.evaluate(() => { const t = document.getElementById('toast'), f = document.getElementById('feat'); t.textContent = 'Empezó a llover: los animales buscan reparo'; t.hidden = false; f.innerHTML = '<img alt=""><span><small>Logro</small><b>De vuelta a casa</b><i>Soltaste tu primer ajolote</i></span>'; f.hidden = false; }); await foto('avisos');
-  await p.evaluate(() => { document.getElementById('toast').hidden = document.getElementById('feat').hidden = true; }); const v = CASOS[donde].viewport; if (donde === 'pc') { await p.mouse.click(v.width / 2, v.height / 2, { button: 'right' }); await foto('menu-rapido'); await p.keyboard.press('Escape'); }
+  await p.evaluate(() => { document.getElementById('toast').hidden = document.getElementById('feat').hidden = true; });
   await toca('#worldBtn'); await foto('pausa'); await toca('.menu [data-go=save]'); await p.waitForTimeout(800); await toca('.menu [data-go=exit]'); await p.waitForTimeout(1500); await foto('inicio-con-mundo'); if (await toca('.menu [data-go=worlds]')) { await foto('mis-mundos'); if (await toca('.menu [data-go^=sure]')) await foto('mis-mundos-borrar'); } else malo.push(`${donde}: no está mis mundos`);
   await p.close();
 };
