@@ -8,16 +8,16 @@
 // Lo que ve (look): a un lobo, un oso, un jaguar o un oso polar que entra en su tierra le sale al paso, le grita y, de noche, le muestra el fuego.
 // El animal decide: compara el miedo con las ganas que tiene de entrar (shy). Casi todos se van; al que no, el guardia da la voz y salen a pelearlo
 // (tarea Defend). Lo mismo si ve venir a un soldado enemigo, aunque todavía no haya pisado el pueblo.
-import { HOUR } from '../core/calendar.js?v=944';
+import { HOUR } from '../core/calendar.js?v=945';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf, aName, perceives, remember } from '../ai/mind.js';
 import { fearFor, idOf, aliveX, keyOf, byKey } from '../ai/temper.js';
-import { inTown, warWith } from './invaders.js?v=944';
+import { inTown, warWith } from './invaders.js?v=945';
 import { nameOf } from './family.js';
-import { offDuty } from './motherhood.js?v=944';
+import { offDuty } from './motherhood.js?v=945';
 
 const REACH = 5, SIGHT = 11, STEPS = 28;     // REACH: hasta cuántas casillas afuera de la frontera le importa lo que se acerca; STEPS: en cuántos tramos se parte la vuelta
 const BEASTS = new Set(['lion', 'wolf', 'bear']), PROWL = new Set(['jaguar', 'polar']);
@@ -191,7 +191,7 @@ export const WATCH_JOBS = {
   Watch: {
     label: 'De guardia',
     start(ctx, e, job) {
-      const { w, village, clock } = ctx, others = mates(w, e, village?.id ?? 0, tick).map(o => w.get(o, 'Brain').job).filter(j => j?.type === 'Watch');
+      const { w, village, clock, tick } = ctx, others = mates(w, e, village?.id ?? 0, tick).map(o => w.get(o, 'Brain').job).filter(j => j?.type === 'Watch');
       job.edge = !others.some(j => j.edge) || (others.some(j => !j.edge)); job.dark = clock.isNight; job.left = 0; job.legs = 0;
       job.ok = job.edge ? nextStep(ctx, e, job) || !(job.edge = false) && aroundHomes(ctx, e, job) : aroundHomes(ctx, e, job);
     },
