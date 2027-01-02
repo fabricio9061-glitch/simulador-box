@@ -1,12 +1,12 @@
-import { voiceOf } from './polity.js?v=906';
+import { voiceOf } from './polity.js?v=907';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { VALUE } from './market.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
-import { temperOf } from './society.js?v=906';
+import { temperOf } from './society.js?v=907';
 import { goalTask } from './goals.js';
 import { ITEM_NAMES } from './build.js';
-import { stallOf } from './stall.js?v=906';
+import { stallOf } from './stall.js?v=907';
 
 // Mercaderes ambulantes: cada tantos días llega uno con su carreta y se queda medio día junto al almacén.
 // Trae cosas que la isla no da fácil (hierro, hachas, picos, semillas) y algo de comida. El líder negocia:

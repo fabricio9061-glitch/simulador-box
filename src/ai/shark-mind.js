@@ -17,7 +17,7 @@ import { onesOf } from '../world/kinds.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { breedBlockC } from './vitality.js';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
-import { YEAR, hourOf } from '../core/calendar.js?v=906';
+import { YEAR, hourOf } from '../core/calendar.js?v=907';
 import { hash } from '../core/rng.js';
 
 const need = v => (1 - v) ** 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, r2 = v => Math.round(v * 100) / 100, gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

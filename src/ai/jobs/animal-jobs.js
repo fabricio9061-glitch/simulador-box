@@ -2,15 +2,15 @@
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { holds, newSeek, seekText, spot, whereNow } from '../seek.js';
 import { dozes, FRESH, sleeps, SPENT } from '../sleep.js';
-import { feat, forceOf } from '../../world/mettle.js?v=906';
+import { feat, forceOf } from '../../world/mettle.js?v=907';
 import { hooks } from '../../world/mad.js';
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=906';
+import { isSnake } from '../../data/snake-kinds.js?v=907';
 import { fruitFor, pickings, biteFruit, fruitName, plantFood, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=906';
+import { unwelcome, notToSleep } from '../lodgers.js?v=907';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -21,23 +21,22 @@ import { guardHit } from '../../world/shield.js';
 import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
-import { drankAt } from '../unicorn.js?v=906';
-import { isHard, weighHard } from '../big-game.js?v=906';
+import { isHard, weighHard } from '../big-game.js?v=907';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=906';
-import { apeBed } from '../gorillas.js?v=906';
-import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=906';
-import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=906';
+import { squeeze } from '../snakes.js?v=907';
+import { apeBed } from '../gorillas.js?v=907';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=907';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=907';
 import { canBreed, conceive, longing, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { waveFlee, waveWay } from '../../world/wave-mind.js';
-import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=906';
+import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=907';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
-import { shake } from '../shook.js?v=906';
+import { shake } from '../shook.js?v=907';
 import { floatText, burst } from '../../core/fx.js';
 import { BEAR_JOBS, bearSleepsIn, enterBearDen, fits } from '../../world/bear-den.js';
 import { CAVE_JOBS } from '../../world/bear-cave.js';
@@ -74,7 +73,7 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=906';
+import { engage, jolt } from '../../world/melee.js?v=907';
 import { felt } from '../../world/felt.js';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
@@ -347,7 +346,6 @@ export const JOBS = {
       const sip = job.hasty ? 0.02 : 0.012;
       n.thirst = Math.min(1, (n.thirst ?? 1) + sip); drink(grid, L, sip);
       if (n.thirst < (job.hasty ? HASTY : 0.99)) return 'RUNNING';
-      drankAt(ctx, e);                                                     // ¿en agua que limpió un unicornio?
       if (job.brave) (grid.eth ??= {}).tomaConMiedo = (grid.eth.tomaConMiedo ?? 0) + 1;
       return 'DONE';
     },
