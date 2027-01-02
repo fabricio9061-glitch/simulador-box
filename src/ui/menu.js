@@ -122,7 +122,7 @@ export function buildMenu(el, ui) {
           + line('Prueba de calor', 'Para ver si con el tiempo se frena. Dejá la pantalla prendida', `<button class="mb" data-go="meter:long"${inGame ? '' : ' disabled'}>Medir (10 min)</button>`)
           + (ui.meter.saved ? line('Última medición', '', '<button class="mb" data-go="meter:last">Ver</button>') : ''),
         sound: () => line('Sonido', TOUCH.matches ? 'Si no se oye nada, fijate que el teléfono no esté en silencio' : 'También con la tecla M', sw('sound', !s.mute))
-          + [['volume', 'Volumen general', ''], ['volMusic', 'Música', 'Cambia con la hora, la estación y lo que pasa'], ['volNature', 'Ambiente', 'Mar, viento, lluvia, truenos, fuego y volcanes'], ['volLife', 'Animales y gente', 'Cada uno con su propia voz. Se oyen los que tenés cerca']]
+          + [['volume', 'Volumen general', ''], ['volMusic', 'Música', 'Cambia con la hora, la estación y lo que pasa'], ['volNature', 'Ambiente', 'Mar, viento, lluvia, truenos, fuego y volcanes'], ['volLife', 'Animales y gente', 'Cada uno con su propia voz. Se oyen los que se ven en la pantalla']]
             .map(([k, t, note]) => line(`${t} <b class="mval" data-val-of="${k}">${s[k]}%</b>`, note, `<input type="range" data-opt="${k}" min="0" max="100" step="5" value="${s[k]}" aria-label="${t}">`, true)).join(''),
         game: () => line('Idioma', langNow() === 'es' ? '' : 'Language · 语言', `<div class="mseg" role="group" data-nolang>${LANGS.map(([v, l]) => `<button data-set="lang" data-val="${v}" lang="${v}" aria-pressed="${v === langNow()}">${l}</button>`).join('')}</div>`, true)
           + line('Guardado automático', 'También se guarda al salir', seg('autosave', s.autosave, [[1, '1 min'], [2, '2 min'], [5, '5 min'], [0, 'Nunca']]), true)

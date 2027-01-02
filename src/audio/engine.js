@@ -8,7 +8,7 @@ const KEEP = 48e6;                                                       // memo
 const MAX = 30;                                                          // sonidos a la vez
 
 export class Engine {
-  ctx = null; bus = {}; cache = new Map(); bytes = 0; loops = new Map(); live = 0; jobs = new Map(); n = 0; worker = null;
+  ctx = null; bus = {}; cache = new Map(); bytes = 0; loops = new Map(); live = 0; busy = {}; jobs = new Map(); n = 0; worker = null;
   unlock() {
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -70,7 +70,7 @@ export class Engine {
     return null;
   }
   ready(q, f) { const b = this.get(q); if (b) f(b); else this.cache.get(q.key).wait.push(f); }
-  // Toca un sonido una vez. o: { gain, pan, rate, lp, echo, bus, at, stop, late }
+  // Toca un sonido una vez. o: { gain, pan, rate, lp, echo, bus, at, stop, late, kind }. kind: de qué grupo es; busy dice cuántos de cada grupo suenan ahora
   play(q, o = {}) {
     if (!this.on || this.live >= MAX && !o.must) return;
     const asked = this.now;
@@ -85,8 +85,8 @@ export class Engine {
       if (o.stop) { const e = at + o.stop; g.gain.setValueAtTime(o.gain, Math.max(at + (o.fade ?? 0), e - (o.release ?? 0.12))); g.gain.linearRampToValueAtTime(0, e); end = e + 0.02; }
       const p = this.#pan(o.pan); g.connect(p); p.connect(o.to ?? this.bus[o.bus ?? 'life']);
       let e = null; if (o.echo && o.send) { e = c.createGain(); e.gain.value = o.echo; p.connect(e); e.connect(o.send); }
-      if (!o.free) this.live++;
-      s.onended = () => { if (!o.free) this.live--; p.disconnect(); e?.disconnect(); };
+      if (!o.free) this.live++; if (o.kind) this.busy[o.kind] = (this.busy[o.kind] ?? 0) + 1;
+      s.onended = () => { if (!o.free) this.live--; if (o.kind) this.busy[o.kind]--; p.disconnect(); e?.disconnect(); };
       s.start(at); if (end) s.stop(end);
     });
   }
