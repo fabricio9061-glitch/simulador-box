@@ -1,13 +1,13 @@
-import { custom } from './customs.js?v=919';
+import { custom } from './customs.js?v=920';
 import { PARTNERS } from './market.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { temperOf } from './society.js?v=919';
-import { deciders } from './polity.js?v=919';
-import { capitalsOf, rankLabel, tieRealms, realmId } from './realm.js?v=919';
-import { mixed, regard } from './peoples.js?v=919';
-import { callsRaid, peaceLine, warLine } from './own-call.js?v=919';
-import { captainOf, muster } from './discipline.js?v=919';
+import { temperOf } from './society.js?v=920';
+import { deciders } from './polity.js?v=920';
+import { capitalsOf, rankLabel, tieRealms, realmId } from './realm.js?v=920';
+import { mixed, regard } from './peoples.js?v=920';
+import { callsRaid, peaceLine, warLine } from './own-call.js?v=920';
+import { captainOf, muster } from './discipline.js?v=920';
 import { nameOf } from './family.js';
 
 // Diplomacia entre reinos. Cada aldea guarda su relación con las demás: opinión de -1 a 1 y estado
