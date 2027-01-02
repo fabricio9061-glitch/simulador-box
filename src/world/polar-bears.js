@@ -25,7 +25,7 @@ import { fightBack } from '../ai/fight.js';
 import { blockedFrom } from '../ai/spoils.js';
 import { bond } from '../ai/relations.js';
 import { claim, myKill, biteC, killText } from '../ai/larder.js';
-import { coldShore, seaAt, amble, goTo, seaBy, canStep, iceNear, iceOf, hopStep, setOut, voyage, tripLabel, ENOUGH } from './cold-shore.js';
+import { coldShore, seaAt, amble, goTo, seaBy, canStep, iceNear, iceOf, hopStep, setOut, voyage, weary, tripLabel, ENOUGH } from './cold-shore.js';
 import { sealAshore, isPup } from './seals.js';
 import { holdsC, newSeek, spot, whereNow } from '../ai/seek.js';
 
@@ -92,6 +92,7 @@ export function polarStep(w, grid, rng, o, tick, env) {
     o.s = 'walk'; o.t = 0; learnHunt(o, 'surface', false); return;
   }
   if (o.s === 'rest') { if ((--o.t > 0 || dozing(o)) && (o.vf ?? 1) > 0.15) return; o.s = 'walk'; o.t = 0; }
+  if (o.trip && weary(o) && !seaAt(grid, o.x, o.y)) { o.s = 'rest'; o.want = 'Sleep'; o.t = 600; o._leg = o.tripTo = null; return; }   // en la playa o arriba de un hielo, muerto de sueño: primero duerme y después sigue
   if (o.trip) { if (voyage(grid, rng, o, tick, SWIM, false)) return; o.t = 0; o.tx = o.x; o.ty = o.y; }
   const r = goTo(grid, o, o.tx, o.ty, WALK, SWIM);
   if (r === false && --o.t > 0) { if (tick % 60 !== 0 || (o.vf ?? 1) > 0.75) return; }
