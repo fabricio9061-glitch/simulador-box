@@ -1,6 +1,8 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2027-01-02, con la v919. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2027-01-02, con la v920. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+
+**Pinceles, v920.** Pasaron las 41 pruebas de `node --test herramientas/prueba-*.mjs`. Con el mouse se borró un solo poste en 1 × 1 y se comprobó que cada herramienta recuerda su tamaño por separado. En pantalla táctil simulada, el zoom con dos dedos conservó los siete postes y un toque de Derribar dejó seis. Con siete pinceles de terreno en 1 × 1 se comprobó que las casillas de alrededor siguen iguales. `revisar.mjs` completó medio día en la isla 2026 con 12 personas sin errores.
 
 **Mapa pegado al mouse, v919.** En un video del dueño, después del clic en una cierva el mapa se movía con el mouse sin apretar. Con el aviso de soltar perdido a propósito pasa lo mismo, y ya no (`node herramientas/seguir.mjs`). No se encontró qué hacía perder ese aviso en su computadora: 35 animales tocados dos veces cada uno no lo mostraron.
 
