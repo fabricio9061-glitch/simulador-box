@@ -10,9 +10,9 @@ import { krillNear, biteOf, scatter } from './krill.js';
 import { FISH_ID } from '../data/foodweb.js';
 import { ate, mealFrac, taste } from '../ai/diet.js';
 import { fed } from './vitals.js';
-import { die } from './critter-mind.js';
+import { die, scared, notices, mindOfC, dozing } from './critter-mind.js';
 import { burst } from '../core/fx.js';
-import { bergAt, bergsOf, bergById, firm, spotOn, radius } from './icebergs.js?v=909';
+import { bergAt, bergsOf, bergById, firm, spotOn, radius } from './icebergs.js?v=911';
 import { findPath } from '../ai/pathfinding.js';
 import { icyTile } from './ice-sea.js';
 import { isleTile } from './ice-isle.js';
@@ -169,7 +169,7 @@ export function refuge(grid, rng, o, from) {
   return d(a) <= d(l) ? a : l;
 }
 // El que se subió a un iceberg escapando: ¿sigue abajo lo que lo corría? (orcas y tiburones, a la vista)
-export const lurking = (w, grid, o, tick, r = 9) => menaces(w ?? grid._w, grid, tick).some(m => m.wet && Math.hypot(m.x - o.x, m.y - o.y) < r);
+export const lurking = (w, grid, o, tick, r = 9) => menaces(w ?? grid._w, grid, tick).some(m => m.wet && m.k !== 'leopard' && Math.hypot(m.x - o.x, m.y - o.y) < r);
 // Salió del agua de un salto, o se tiró: el arco del salto (o.z). Los pingüinos toman carrera desde abajo y saltan parados arriba del hielo.
 export function hopStep(grid, o, high) {
   if (o.under) { o.ice = undefined; o.hop = 0; o.z = 0; return; }        // pasa por abajo, no se sube
@@ -271,11 +271,30 @@ export function menaces(w, grid, tick) {
   for (const c of grid.critters) if (!c.gone && !c.young) {
     if (c.k === 'kraken' && c.s !== 'lurk') out.push({ x: c.x, y: c.y, c, k: 'kraken', noise: 2.5, wet: true });
     if (c.k === 'polar' && c.s !== 'rest' && c.s !== 'eat') out.push({ x: c.x, y: c.y, c, k: 'polar', noise: c.s === 'wait' ? 0.4 : c.s === 'stalk' ? 1 : 2.5 });
+    else if (c.k === 'leopard' && !DRYL.has(c.s)) out.push({ x: c.x, y: c.y, c, k: 'leopard', noise: c.s === 'lurk' ? 0.25 : c.s === 'hunt' ? 1.6 : 0.8, wet: true });
     else if ((c.k === 'shark' || c.k === 'orca') && c.s !== 'beached') out.push({ x: c.x, y: c.y, c, k: c.k, noise: c.k === 'orca' ? 1.6 : 1, wet: true });
   }
   grid._menace = { T, out };
   return out;
 }
+// ---- la foca leopardo (leopards.js) ----
+// Quieta junto al borde casi no se la ve: solo de a ratos asoma los ojos. Al que la vio desde arriba le queda el recuerdo del lugar, y los de al lado se enteran
+// por él. leoAt: cuándo la vio (o le avisaron).
+const DRYL = new Set(['rest', 'nurse', 'crawl', 'back', 'pup']);
+export const hidden = (m, rng) => m.k === 'leopard' && m.c?.s === 'lurk' && rng() > 0.12;
+export function spotLeopard(w, grid, rng, o, tick, night) {
+  for (const m of menaces(w, grid, tick)) {
+    if (m.k !== 'leopard') continue; const d = Math.hypot(m.x - o.x, m.y - o.y);
+    if (d > 6.5 || hidden(m, rng) || !notices(w, o, m, d, night)) continue;
+    if (tick - (o.leoAt ?? -1e9) > 300) { scared(o, m.x, m.y, tick, 'leopard', 0.25); o.squawk = tick + 60; (grid.eth ??= {}).leopardoVista = (grid.eth.leopardoVista ?? 0) + 1; }
+    o.leoAt = tick;
+    for (const c of onesOf(grid, o.k)) if (c !== o && c.k === o.k && !c.gone && !dozing(c) && tick - (c.leoAt ?? -1e9) > 300 && Math.hypot(c.x - o.x, c.y - o.y) < 3) { c.leoAt = tick - 150; c.look = { x: m.x, y: m.y, until: tick + 80 }; }
+    return m;
+  }
+  return null;
+}
+// ¿Duda antes de tirarse? El nervioso, más rato; con hambre de verdad, se anima igual.
+export function doubts(o, tick) { const m = mindOfC(o); return tick - (o.leoAt ?? -1e9) < 350 + 900 * m.nervous && (o.vf ?? 1) > 0.18 + 0.3 * m.bold; }
 // Va hasta (tx, ty) por donde se pueda: derecho y, si hay algo en el medio, por el camino de tierra que le da la vuelta. true: llegó; 'lost': no hay por dónde.
 export function goTo(grid, o, tx, ty, land, sea) {
   if ((grid.tickNow ?? 0) < (o.noWay ?? 0)) return false;                // recién probó y no había por dónde: espera un poco

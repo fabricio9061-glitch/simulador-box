@@ -7,7 +7,7 @@
 //   (pmc.ncbi.nlm.nih.gov/articles/PMC7844227). Busca arena seca cerca de donde ya le fue bien, y si ve a alguien en la playa se vuelve al mar sin poner.
 import { mindOfC } from '../world/critter-mind.js';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=909';
+import { YEAR } from '../core/calendar.js?v=911';
 import { hash } from '../core/rng.js';
 import { dangerAt } from './mind.js';
 

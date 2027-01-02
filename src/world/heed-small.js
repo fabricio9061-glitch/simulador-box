@@ -9,17 +9,17 @@
 // · el dragón va alto y da vueltas grandes sobre el lugar, y después vuelve a su guarida. Con una presa en las garras, primero la lleva.
 import { begin, GO, stuck } from './frenzy.js';
 import { hooks } from './mad.js';
-import { wetAt } from './otter-swim.js?v=909';
-import { ashore, swimSpeed, swimStep, voyage, wetTile } from './voyage.js?v=909';
+import { wetAt } from './otter-swim.js?v=911';
+import { ashore, swimSpeed, swimStep, voyage, wetTile } from './voyage.js?v=911';
 import { burst } from '../core/fx.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 
 const WALK = new Set(['jaguar', 'monkey', 'sloth', 'anteater', 'tortoise', 'crab', 'scorpion', 'mole', 'squirrel', 'hedgehog', 'chameleon', 'lizard']);
 const POINTS = new Set(['mole', 'squirrel', 'hedgehog', 'scorpion', 'chameleon', 'lizard', 'crab']);   // en estos hx, hy es hacia dónde mira; en los demás, el centro de su territorio
-const BOTH = new Set(['frog', 'turtle', 'seal', 'penguin', 'caiman', 'polar']);
+const BOTH = new Set(['frog', 'turtle', 'seal', 'leopard', 'penguin', 'caiman', 'polar']);
 const SEA = new Set(['kraken', 'pfish', 'tadpole', 'shark', 'octopus', 'whale', 'orca', 'seaotter', 'nymph']), ROOMY = new Set(['kraken', 'whale', 'orca', 'shark']);
 const CRAWL = new Set(['ant', 'termite', 'caterpillar', 'beetle', 'spider', 'torito', 'hopper', 'cricket']);   // insectos que van por el suelo
-const TURN = { whale: 0.035, orca: 0.05, shark: 0.07, caiman: 0.08, seal: 0.1 };   // cuánto puede doblar por paso el que es largo
+const TURN = { whale: 0.035, orca: 0.05, shark: 0.07, caiman: 0.08, seal: 0.1, leopard: 0.08 };   // cuánto puede doblar por paso el que es largo
 // Los que vuelan: [estado, casillas por tick, a qué altura].
 const WING = { camazotz: ['soar', 0.09, 2.4], duck: ['fly', 0.1, 1.2], bee: ['back', 0.1, 0.5], butterfly: ['fly', 0.05, 0.6], fly: ['buzz', 0.09, 0.5], mosquito: ['buzz', 0.07, 0.5], dragonfly: ['fly', 0.1, 0.5], bat: ['out', 0.1, 1.2], swallow: ['fly', 0.12, 1.2] };
 Object.assign(WING, { owl: ['fly', 0.11, 1.6], eagle: ['climb', 0.13, 2], vulture: ['climb', 0.1, 2], heron: ['fly', 0.09, 1.5], parrot: ['fly', 0.1, 1.5], fairy: ['fly', 0.08, 1.3], toucan: ['fly', 0.08, 1.4], dragon: ['soar', 0.1, 3.6] });   // (nada de GO acá arriba: los módulos se importan en círculo)

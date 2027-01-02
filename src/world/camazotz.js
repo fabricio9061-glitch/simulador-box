@@ -7,25 +7,25 @@
 // Cómo piensa: sale furioso (kr.wild) y va contra lo que tenga más cerca, de día o de noche. Cuando se le pasa elige un árbol lejos de todos (kr.lair) y de día cuelga ahí, envuelto en las
 // alas; al que se arrima lo echa. De noche sale. Al que duerme se le acerca caminando; al que puede levantar se lo lleva por el aire a su árbol; al muy pesado se le prende del lomo. La
 // sangre lo cura. De vez en cuando rompe una casa para sacar a los de adentro. Muy lastimado, se va a colgar hasta curarse. Todo lo suyo está en c.kr y se guarda con la partida.
-import { isKid, kidText, vigor } from './mutant-kid.js?v=909';
+import { isKid, kidText, vigor } from './mutant-kid.js?v=911';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { SPECIES } from '../data/species.js';
 import { burst, floatText } from '../core/fx.js';
 import { structures } from './fire.js';
-import { topple } from './bombs.js?v=909';
+import { topple } from './bombs.js?v=911';
 import { onesOf, newKind } from './kinds.js';
 import { die, scared, attacked, mindOfC } from './critter-mind.js';
 import { hurtF, BODY, DEFENSE } from '../ai/fight.js';
 import { fed } from './vitals.js';
-import { foeHitting } from '../ai/struck.js?v=909';
+import { foeHitting } from '../ai/struck.js?v=911';
 import { armedOf } from './armed.js';
 import { hooks } from './mad.js';
 import { remember } from '../ai/mind.js';
 import { spook, provoke } from '../ai/temper.js';
-import { thud } from '../ai/coloso.js?v=909';
-import { crave, raids, spend, seekSpot, NEVER, URGE, EVERY } from '../ai/mutant-itch.js?v=909';
-import { seize, unhand, massOf } from './powers.js?v=909';
-import { GROW, SHRINK } from './mutagen.js?v=909';
+import { thud } from '../ai/coloso.js?v=911';
+import { crave, raids, spend, seekSpot, NEVER, URGE, EVERY } from '../ai/mutant-itch.js?v=911';
+import { seize, unhand, massOf } from './powers.js?v=911';
+import { GROW, SHRINK } from './mutagen.js?v=911';
 
 const HIGH = 2.6, CRUISE = 0.078, DIVE = 0.17, LOADED = 0.055, CRAWL = 0.026;   // a qué altura anda y a qué velocidad
 const LAIR = 8, WILD = 0.7 * TPD, BEAT = 24, WIND = 16, BIG = 1.45;        // lo que mide su lugar; lo que dura la furia; cada cuánto pega; desde qué peso ya no lo levanta

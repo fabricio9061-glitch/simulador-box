@@ -1,11 +1,11 @@
 // Los cuadritos de Vida en el menú de abajo: cada criatura sobre el paisaje donde vive, con borde oscuro y apoyada en el suelo (o al medio, si vuela o nada).
 // En la ficha, el mismo paisaje más ancho lo hace ui/card-scene.js; en el mapa se ve como siempre. Todo a un punto por píxel, igual que los demás dibujos.
 // Una criatura nueva va en PLACE; si no está, sale en el bosque.
-import { readPixels } from '../render/read-pixels.js?v=909';
+import { readPixels } from '../render/read-pixels.js?v=911';
 const S = 42;
 const PLACE = {
   farm: 'human dwarf cow sheep goat pig chicken dog cat', wood: 'elf orc rabbit mouse deer boar cerdoli squirrel fairy hedgehog mole bear wolf fox ratel unicorn bigfoot owl snake',
-  snow: 'moose polar seal penguin', savanna: 'meerkat elephant lion aardvark cobra vulture mound termite', jungle: 'monkey sloth anteater gorilla jaguar boa parrot toucan chameleon caiman torito isoca',
+  snow: 'moose polar seal leopard penguin', savanna: 'meerkat elephant lion aardvark cobra vulture mound termite', jungle: 'monkey sloth anteater gorilla jaguar boa parrot toucan chameleon caiman torito isoca',
   desert: 'viper lizard tortoise scorpion', night: 'bat alien dragon', sea: 'turtle fish piranha shark orca whale octopus urchin clam coral krill', lake: 'axolotl piranha nymph wriggler', shore: 'crab seaotter',
   pond: 'frog otter duck heron', sky: 'eagle swallow dragonfly mosquito', close: 'bee ant beetle butterfly caterpillar fly maggot hopper cricket spider worm anthill hive flowers',
 };
