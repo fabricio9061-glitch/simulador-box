@@ -16,7 +16,7 @@ import { FOODWEB, FISH_ID } from '../data/foodweb.js';
 import { remember, strength, aName, OTHER, alarmFresh, mindOf } from './mind.js';
 import { fearOf } from './learning.js';
 import { lifeStage } from '../entities/spawn.js';
-import { EASY, easeOf } from './at-ease.js';
+import { EASY, easeOf, smeltQuiet } from './at-ease.js';
 import { deposit, smellAround, windAt, dirWord, initScent, scentReady, scentWeather, BODY, MARK, CARRION, SMOKE, NEST, HEAT } from '../world/scent.js';
 import { inHeat } from '../systems/reproduction.js';
 import { crossable } from '../data/cerdoli.js';
@@ -214,7 +214,7 @@ function sniffECS(w, grid, e, tick, wd) {
   const fam = w.get(e, 'Family'), best = gather(grid, p.x, p.y, reach, id, e, fam, tick, wd, b, w, null, male);
   if (best.mate) b.heat = { x: Math.round(best.mate.x * 10) / 10, y: Math.round(best.mate.y * 10) / 10, id: best.mate.id, at: tick, dep: best.mate.at };   // le llegó el olor de una hembra en celo: sabe hacia dónde ir
   if (best.cross) b.heatX = { x: Math.round(best.cross.x * 10) / 10, y: Math.round(best.cross.y * 10) / 10, id: best.cross.id, at: tick, dep: best.cross.at };
-  if (best.pred?.k === 'human' && best.pred.i > 0.12 && !asleep && w.has(e, 'Livestock')) smeltAgain(w, e, best.pred.id, tick);
+  if (best.pred?.k === 'human' && best.pred.i > 0.12 && !asleep) (w.has(e, 'Livestock') ? smeltAgain : smeltQuiet)(w, e, best.pred.id, tick);
   for (const cls of SAVED) if (best[cls] && best[cls].i > 0.12) note(b, cls, best[cls], tick);
   if (best.rival && best.rival.i > 0.1 && (TERRITORY[id] || NEST_ZONE[id]) && !w.has(e, 'Livestock')) noteMark(b, best.rival.x, best.rival.y, tick, best.rival.id);   // dónde marcó un rival (ai/territory.js)
   keep(b, best, tick);
