@@ -7,9 +7,9 @@ import { SPECIES } from '../../data/species.js';
 import { goTo, walking } from '../meerkats.js';
 import { homeOf } from '../bedtime.js';
 import { tileOf } from '../senses.js';
-import { freshSteps } from '../../world/bigfoot-sight.js?v=945';
+import { freshSteps } from '../../world/bigfoot-sight.js?v=946';
 import { clearSpot } from './plague-jobs.js';
-import { coverFrom } from '../cover.js?v=945';
+import { coverFrom } from '../cover.js?v=946';
 
 const at = (w, e) => w.get(e, 'Position'), look = (w, e, q) => { const p = at(w, e); p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.05) p.face = q.x > p.x ? 1 : -1; };
 const him = (w, K) => (K?.who != null && w.has(K.who, 'Position') && !w.get(K.who, 'Mover')?.aloft ? at(w, K.who) : null);
