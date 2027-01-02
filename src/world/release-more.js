@@ -38,7 +38,7 @@ export function releaseSmall(grid, kind, x, y, tick, rng = Math.random) {
   const bugs = grid.bugs ??= [];
   for (let k = 0; k < 4; k++) {
     const bx = x + 0.5 + (rng() - 0.5) * 2, by = y + 0.5 + (rng() - 0.5) * 2, face = rng() < 0.5 ? -1 : 1;
-    if (kind === 'cricket') bugs.push(being({ k: 'cricket', out: 1, x: bx, y: by, z: 0, s: 'sit', t: Math.floor(rng() * 200), face, sex: sexOf(rng), young: false, born: tick, dies: tick + (12 + rng() * 10) * TICKS_PER_DAY }));
+    if (kind === 'cricket') bugs.push(being({ k: 'cricket', out: 1, x: bx, y: by, z: 0, s: 'sit', t: Math.floor(rng() * 200), face, sex: sexOf(rng), young: false, born: tick, dies: tick + (4 + rng() * 3) * TICKS_PER_DAY }));
     else bugs.push(being({ k: 'caterpillar', out: 1, x: bx, y: by, z: 0, s: 'crawl', t: 0, c: Math.floor(rng() * BUTTERFLIES.length), face, sex: sexOf(rng), born: tick, dies: tick + (2 + rng() * 2) * TICKS_PER_DAY, ph: rng() * 6 }));
   }
   return kind === 'cricket' ? 'Soltaste grillos: de día se esconden en el pasto y de noche cantan' : 'Soltaste orugas: comen hojas y en unos días se hacen mariposa';

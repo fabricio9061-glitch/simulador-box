@@ -28,7 +28,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r4 = v => Math.round(v *
 export const LARVA = new Set(['caterpillar', 'maggot', 'wriggler', 'nymph', 'isoca', 'tadpole']);
 const BUGS = new Set(['bee', 'ant', 'termite', 'fly', 'mosquito', 'butterfly', 'hopper', 'cricket', 'beetle', 'spider', 'dragonfly', 'torito', 'worm']);
 // Los insectos con fecha: el promedio de lo que sale de sus nacimientos (insects.js, flies.js, beetles.js...). La libélula y el torito, ya de adultos.
-const BUG_DAYS = { hopper: 17, cricket: 17, butterfly: 4, beetle: 32, fly: 6, mosquito: 6, dragonfly: 9.5, torito: 6, worm: 12, spider: 23 };
+const BUG_DAYS = { hopper: 6.2, cricket: 7.5, butterfly: 2.5, beetle: 19, fly: 2.7, mosquito: 2.7, dragonfly: 5.8, torito: 6, worm: 12, spider: 10.5 };
+const MALE_DAYS = { mosquito: 1.75 };                                     // el macho del mosquito vive bastante menos
 const NO_ORGANS = new Set(['krill', 'coral', 'clam', 'urchin', 'ring', 'fish', 'stranded']);   // tampoco duermen: no les cuenta el sueño
 const GILLS = new Set(['pfish', 'shark', 'octopus', 'axolotl', 'crab', 'kraken']);
 const HEARTY = new Set(['human', 'gorilla', 'monkey', 'bigfoot', 'coloso', 'engendro']), KIDNEY = new Set(['cat', 'lion', 'jaguar', 'polar']);
@@ -39,8 +40,8 @@ const HITS = { fiebre: [PUL], gripe: [PUL], nariz: [PUL], punto: [PUL], botulism
 // El promedio de su especie, en días. null: no tiene uno que decir (las termitas viven según su oficio).
 export function meanDays(k, x = null) {
   if (SPECIES[k]) return SPECIES[k].maxAgeDays;
-  if (x?.core && k !== 'termite') return 80;                               // la reina del panal y la del hormiguero
-  if (BUG_DAYS[k]) return BUG_DAYS[k];
+  if (x?.core && k !== 'termite') return k === 'bee' ? 13 : 80;             // la reina del panal y la del hormiguero
+  if (BUG_DAYS[k]) return (x?.sex === 'M' && MALE_DAYS[k]) || BUG_DAYS[k];
   return LIFE[k] ? (LIFE[k][0] + LIFE[k][1] / 2) * YEAR_DAYS : null;
 }
 export const hasOrgans = k => !BUGS.has(k) && !LARVA.has(k) && !NO_ORGANS.has(k);

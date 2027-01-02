@@ -31,7 +31,7 @@ const EAT = 0.012;                                                      // comid
 const rnd = Math.random, pick = l => l[Math.floor(rnd() * l.length)];
 const tally = (grid, k) => { const e = grid.eth ??= {}; e[k] = (e[k] ?? 0) + 1; };
 const ROYAL = new Set(['queen', 'king']);
-const LIVES = { queen: [420, 120], king: [420, 120], worker: [12, 6], soldier: [13, 6], alate: [9, 3] };   // en días de juego (el año tiene 24)
+const LIVES = { queen: [130, 50], king: [130, 50], worker: [12, 6], soldier: [13, 6], alate: [9, 3] };   // en días de juego (el año tiene 8: la reina de verdad pasa los 20 años)
 const lifeFor = role => { const [a, b] = LIVES[role] ?? LIVES.worker; return Math.round((a + rnd() * b) * TPD); };
 export const alive = b => !(b._H?.hp <= 0) && (!b.gone || b.inside);
 export const folkOf = a => (a._m ?? []).filter(alive);

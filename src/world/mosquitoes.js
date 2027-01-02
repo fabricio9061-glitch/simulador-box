@@ -34,7 +34,9 @@ const good = L => !!L && !L.sea && L.level > 8;
 const inLake = (grid, b, x, y) => { const i = tileAt(grid, x, y); return i >= 0 && !!grid.lakeWet?.[i] && grid.lakeId[i] === b.L; };
 export const flyTime = h => h >= 18 || h < 7.5, danceTime = h => h >= 18 && h < 21 || h >= 5 && h < 7.5;
 
-export const newMosquito = (x, y, tick, rng, home = null, extra = {}) => being({ k: 'mosquito', x, y, z: 0.5, s: 'buzz', t: 0, home, sex: sexOf(rng), born: tick, dies: tick + (4 + rng() * 4) * DAY, ph: rng() * 6, ox: 0, oy: 0, oz: 0.5, ...extra });
+// El macho vive una o dos semanas y la hembra de dos a cuatro (terminix.com, «How long do mosquitoes live?»). Acá, lo justo para hacer su vida: bailar una o dos tardes, y ella picar y poner una o dos veces.
+const span = (sex, rng) => (sex === 'F' ? 2 + rng() * 1.4 : 1.3 + rng() * 0.9) * DAY;
+export const newMosquito = (x, y, tick, rng, home = null, extra = {}) => { const sex = extra.sex ?? sexOf(rng); return being({ k: 'mosquito', x, y, z: 0.5, s: 'buzz', t: 0, home, sex, born: tick, dies: tick + span(sex, rng), ph: rng() * 6, ox: 0, oy: 0, oz: 0.5, ...extra }); };
 export const newWriggler = (x, y, tick, rng, home, extra = {}) => being({ k: 'wriggler', x, y, z: 0, s: 'hang', wet: true, L: home?.L, home, g: 0, young: true, sex: sexOf(rng), born: tick, dies: tick + 6 * DAY, ph: rng() * 6, face: rng() < 0.5 ? -1 : 1, t: Math.floor(rng() * 40), ...extra });
 
 // Un lugar de la orilla de alguna laguna a menos de far: los cercanos, más probables. ok(x, y): si le sirve.
@@ -211,7 +213,7 @@ function settleIn(grid, rng, tick) {
     const n = Math.round(ring.length / 6);
     for (let k = 0; k < n; k++) {
       const i = ring[Math.floor(rng() * ring.length)], h = { t: 'shore', L: L.id, x: i % grid.w + 0.5, y: ((i / grid.w) | 0) + 0.5 }; if (coldTile(grid, h.x, h.y)) continue;
-      const b = newMosquito(h.x + (rng() - 0.5), h.y + (rng() - 0.5), tick, rng, h, { dies: tick + (1 + rng() * 6) * DAY }); grid.bugs.push(b);
+      const b = newMosquito(h.x + (rng() - 0.5), h.y + (rng() - 0.5), tick, rng, h); b.dies = tick + (b.dies - tick) * (0.3 + rng() * 0.7); grid.bugs.push(b);   // de edades distintas
       if (b.sex === 'F' && rng() < 0.6) { b.sp = { e: -1 }; if (rng() < 0.6) b.blood = tick - Math.floor(rng() * RIPEN); }   // varias ya se aparearon, y algunas ya picaron
       for (let q = 0; q < 2; q++) { const p = spot(grid, L, rng, h.x, h.y, 1.3, true); if (p) grid.bugs.push(newWriggler(p[0], p[1], tick, rng, h, { g: rng() * 0.95 })); }
     }

@@ -535,10 +535,10 @@ const GRAZERS = new Set(['gorilla', 'cow', 'elephant', 'sheep', 'goat', 'deer', 
 const sexOf = rng => rng() < 0.5 ? 'M' : 'F';
 const MAKE = {
   kinds: BUTTERFLIES.length,
-  hopper: (x, y, c, tick, rng) => (being({ k: 'hopper', x, y, z: 0, s: 'sit', t: Math.floor(rng() * 100), face: rng() < 0.5 ? -1 : 1, sex: sexOf(rng), young: true, born: tick, dies: tick + (12 + rng() * 10) * TICKS_PER_DAY })),
-  cricket: (x, y, c, tick, rng) => (being({ k: 'cricket', x, y, z: 0, s: 'sit', t: Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, sex: sexOf(rng), young: true, born: tick, dies: tick + (12 + rng() * 10) * TICKS_PER_DAY })),
+  hopper: (x, y, c, tick, rng) => (being({ k: 'hopper', x, y, z: 0, s: 'sit', t: Math.floor(rng() * 100), face: rng() < 0.5 ? -1 : 1, sex: sexOf(rng), young: true, born: tick, dies: tick + (5 + rng() * 2.5) * TICKS_PER_DAY })),
+  cricket: (x, y, c, tick, rng) => (being({ k: 'cricket', x, y, z: 0, s: 'sit', t: Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, sex: sexOf(rng), young: true, born: tick, dies: tick + (6 + rng() * 3) * TICKS_PER_DAY })),
   caterpillar: (x, y, c, tick, rng) => (being({ k: 'caterpillar', x, y, z: 0, s: 'crawl', t: 0, c: c ?? Math.floor(rng() * BUTTERFLIES.length), face: rng() < 0.5 ? -1 : 1, sex: sexOf(rng), born: tick, dies: tick + (2 + rng() * 2) * TICKS_PER_DAY, ph: rng() * 6 })),
-  butterfly: (x, y, c, tick, rng) => (being({ k: 'butterfly', x, y, z: 0.12, s: 'sit', t: 40, f: -1, c: c ?? Math.floor(rng() * BUTTERFLIES.length), sex: sexOf(rng), born: tick, dies: tick + (3 + rng() * 2) * TICKS_PER_DAY, ph: rng() * 6 })),
+  butterfly: (x, y, c, tick, rng) => (being({ k: 'butterfly', x, y, z: 0.12, s: 'sit', t: 40, f: -1, c: c ?? Math.floor(rng() * BUTTERFLIES.length), sex: sexOf(rng), born: tick, dies: tick + (2 + rng()) * TICKS_PER_DAY, ph: rng() * 6 })),
 };
 // Lo que corre cada tick. Devuelve una noticia (enjambres, colonias que mueren) o null.
 // Va de a pedazos (core/slices.js): cada yield es un lugar donde puede esperar al cuadro que sigue. Lo que se deja entre dos seres tiene que servir igual si en el medio se dibuja.
@@ -689,7 +689,7 @@ function colonyDay(grid, rng, tick) {
   for (const h of [...grid.hives]) {
     bindHive(grid, h); h._cause = 'hambre';
     h.honey = Math.max(0, h.honey - 0.03 * h.bees);
-    if (h.honey >= 1) h.bees = Math.min(BEES_MAX, h.bees + 1); else h.bees -= 1;
+    if (h.honey >= 1) h.bees = Math.min(BEES_MAX, h.bees + 2); else h.bees -= 1;
     h.lean = h.honey < 1 ? (h.lean ?? 0) + 1 : 0;                        // días sin miel guardada
     if (!h.kept && h.lean >= 2 && h.bees >= 5) {            // la colonia entera abandona el panal vacío (las exploradoras buscaron un árbol con más flores)
       const to = hiveSpot(grid, rng, h.x, h.y, 12, 45);

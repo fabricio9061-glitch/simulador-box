@@ -22,7 +22,7 @@ const GRAZERS = new Set(['gorilla', 'cow', 'elephant', 'sheep', 'goat', 'deer', 
 const sexOf = rng => (rng() < 0.5 ? 'M' : 'F');
 
 export function newFly(x, y, tick, rng, home = null, extra = {}) {
-  return being({ k: 'fly', x, y, z: 0.5, s: 'buzz', t: 0, home, sex: sexOf(rng), born: tick, dies: tick + (4 + rng() * 4) * DAY, ph: rng() * 6, ox: 0, oy: 0, oz: 0.5, ...extra });
+  return being({ k: 'fly', x, y, z: 0.5, s: 'buzz', t: 0, home, sex: sexOf(rng), born: tick, dies: tick + (2 + rng() * 1.4) * DAY, ph: rng() * 6, ox: 0, oy: 0, oz: 0.5, ...extra });
 }
 
 const homeKey = h => (h?.t === 'herd' ? 'h' + h.e : keyOf(h));
@@ -116,7 +116,7 @@ export function flyLife(w, grid, rng, tick, env) {
     for (const [h, x, y, room] of spots) {
       if (rng() < 0.3) continue;
       const n = Math.round(room * (0.1 + rng() * 0.2)), g = rng() * 0.9;
-      for (let k = 0; k < n; k++) bugs.push(newFly(x + (rng() - 0.5) * 2, y + (rng() - 0.5) * 2, tick, rng, { ...h }, { dies: tick + (1 + rng() * 6) * DAY }));
+      for (let k = 0; k < n; k++) bugs.push(newFly(x + (rng() - 0.5) * 2, y + (rng() - 0.5) * 2, tick, rng, { ...h }, { dies: tick + (0.7 + rng() * 2.5) * DAY }));
       for (let k = 0; k < n * 2; k++) bugs.push(newMaggot(x + (rng() - 0.5) * 0.3, y + (rng() - 0.5) * 0.15, tick, rng, { ...h }, { g: Math.min(0.95, g + rng() * 0.1) }));
     }
     bl.flies = 0;
